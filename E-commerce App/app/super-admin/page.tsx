@@ -178,7 +178,9 @@ export default function SuperAdminPage() {
         body: JSON.stringify({
           name: data.get("name"),
           slug: data.get("slug"),
+          ownerName: data.get("ownerName"),
           ownerEmail: data.get("ownerEmail"),
+          ownerPassword: data.get("ownerPassword"),
           planId: data.get("planId"),
         }),
       });
@@ -423,10 +425,26 @@ export default function SuperAdminPage() {
                 style={inputStyle}
               />
               <input
+                name="ownerName"
+                required
+                minLength={2}
+                placeholder="Owner name"
+                style={inputStyle}
+              />
+              <input
                 name="ownerEmail"
                 type="email"
                 required
                 placeholder="Owner email"
+                style={inputStyle}
+              />
+              <input
+                name="ownerPassword"
+                type="password"
+                required
+                minLength={12}
+                maxLength={72}
+                placeholder="Initial owner password (12+)"
                 style={inputStyle}
               />
               <select name="planId" required style={inputStyle} defaultValue="starter">

@@ -39,12 +39,23 @@ export default async function TenantStorefrontPage({
     image: product.image,
     stock: product.stock,
   }));
+  const primaryColor =
+    typeof settings?.primaryColor === "string" &&
+    /^#[0-9a-fA-F]{6}$/.test(settings.primaryColor)
+      ? settings.primaryColor
+      : "#2f4e8f";
+  const currency =
+    typeof settings?.currency === "string" && /^[A-Z]{3}$/.test(settings.currency)
+      ? settings.currency
+      : "USD";
 
   return (
     <TenantStorefront
       tenantName={String(settings?.name ?? tenant.name)}
       tenantSlug={tenantSlug}
       products={tenantProducts}
+      currency={currency}
+      primaryColor={primaryColor}
     />
   );
 }

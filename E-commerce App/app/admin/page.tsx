@@ -27,11 +27,32 @@ type Order = {
   createdAt: string;
 };
 
+type StoreSettings = {
+  name: string;
+  currency: string;
+  primaryColor: string;
+};
+
+type StaffMember = {
+  name: string;
+  email: string;
+  role: string;
+  active: boolean;
+};
+
 export default function AdminPage() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [section, setSection] = useState<"Products" | "Orders">("Products");
+  const [section, setSection] = useState<
+    "Products" | "Orders" | "Settings" | "Staff"
+  >("Products");
+  const [settings, setSettings] = useState<StoreSettings>({
+    name: "",
+    currency: "USD",
+    primaryColor: "#2f4e8f",
+  });
+  const [staff, setStaff] = useState<StaffMember[]>([]);
   const [error, setError] = useState("");
 
   async function load() {
@@ -54,6 +75,20 @@ export default function AdminPage() {
     const payload = await response.json();
     if (!response.ok) setError(payload.error ?? "Could not load orders");
     else setOrders(payload.orders ?? []);
+  }
+
+  async function loadSettings() {
+    const response = await fetch("/api/admin/settings");
+    const payload = await response.json();
+    if (!response.ok) setError(payload.error ?? "Could not load store settings");
+    else setSettings(payload.settings);
+  }
+
+  async function loadStaff() {
+    const response = await fetch("/api/admin/staff");
+    const payload = await response.json();
+    if (!response.ok) setError(payload.error ?? "Could not load staff");
+    else setStaff(payload.staff ?? []);
   }
 
   async function login(event: FormEvent<HTMLFormElement>) {
@@ -151,6 +186,66 @@ export default function AdminPage() {
     await load();
   }
 
+  async function saveSettings(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    const data = new FormData(event.currentTarget);
+    const response = await fetch("/api/admin/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: data.get("name"),
+        currency: data.get("currency"),
+        primaryColor: data.get("primaryColor"),
+      }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      setError(payload.error ?? "Could not save settings");
+      return;
+    }
+    setSettings(payload.settings);
+  }
+
+  async function addStaff(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const response = await fetch("/api/admin/staff", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: data.get("name"),
+        email: data.get("email"),
+        password: data.get("password"),
+        role: data.get("role"),
+      }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      setError(payload.error ?? "Could not add staff member");
+      return;
+    }
+    form.reset();
+    await loadStaff();
+  }
+
+  async function setStaffActive(member: StaffMember, active: boolean) {
+    setError("");
+    const response = await fetch("/api/admin/staff", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: member.email, active }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      setError(payload.error ?? "Could not update staff member");
+      return;
+    }
+    await loadStaff();
+  }
+
   if (!loggedIn) {
     return (
       <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#f4f7fb" }}>
@@ -172,13 +267,15 @@ export default function AdminPage() {
         <h1>Store dashboard</h1>
         {error && <p style={{ color: "#b42318" }}>{error}</p>}
         <div style={{ display: "flex", gap: 8, marginBlock: 18 }}>
-          {(["Products", "Orders"] as const).map((item) => (
+          {(["Products", "Orders", "Settings", "Staff"] as const).map((item) => (
             <button
               key={item}
               type="button"
               onClick={() => {
                 setSection(item);
                 if (item === "Orders") void loadOrders();
+                if (item === "Settings") void loadSettings();
+                if (item === "Staff") void loadStaff();
               }}
               aria-pressed={section === item}
             >
@@ -250,6 +347,81 @@ export default function AdminPage() {
               </tbody>
             </table>
             {!orders.length && <p>No orders yet.</p>}
+          </>
+        )}
+        {section === "Settings" && (
+          <form
+            onSubmit={saveSettings}
+            style={{
+              display: "grid",
+              gap: 14,
+              maxWidth: 560,
+              background: "white",
+              padding: 20,
+              borderRadius: 12,
+            }}
+          >
+            <label>
+              Store name
+              <input name="name" required minLength={2} maxLength={80} value={settings.name} onChange={(event) => setSettings({ ...settings, name: event.target.value })} />
+            </label>
+            <label>
+              Currency
+              <select name="currency" value={settings.currency} onChange={(event) => setSettings({ ...settings, currency: event.target.value })}>
+                {["USD", "PKR", "EUR", "GBP", "CAD", "AUD"].map((currency) => <option key={currency}>{currency}</option>)}
+              </select>
+            </label>
+            <label>
+              Brand color
+              <input name="primaryColor" type="color" value={settings.primaryColor} onChange={(event) => setSettings({ ...settings, primaryColor: event.target.value })} />
+            </label>
+            <button type="submit">Save store settings</button>
+          </form>
+        )}
+        {section === "Staff" && (
+          <>
+            <form
+              onSubmit={addStaff}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+                gap: 10,
+                background: "white",
+                padding: 18,
+                borderRadius: 12,
+              }}
+            >
+              <input name="name" required minLength={2} placeholder="Staff name" />
+              <input name="email" type="email" required placeholder="Staff email" />
+              <input name="password" type="password" minLength={12} required placeholder="Temporary password (12+)" />
+              <select name="role" defaultValue="catalog_manager">
+                <option value="catalog_manager">Catalog manager</option>
+                <option value="order_manager">Order manager</option>
+                <option value="viewer">Read-only</option>
+              </select>
+              <button type="submit">Add staff member</button>
+            </form>
+            <table style={{ width: "100%", marginTop: 16, background: "white", borderCollapse: "collapse" }}>
+              <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                {staff.map((member) => (
+                  <tr key={member.email}>
+                    <td>{member.name}</td>
+                    <td>{member.email}</td>
+                    <td>{member.role.replaceAll("_", " ")}</td>
+                    <td>{member.active ? "Active" : "Inactive"}</td>
+                    <td>
+                      {member.role !== "owner" && (
+                        <button type="button" onClick={() => void setStaffActive(member, !member.active)}>
+                          {member.active ? "Deactivate" : "Activate"}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!staff.length && <p>No staff members found.</p>}
           </>
         )}
       </div>

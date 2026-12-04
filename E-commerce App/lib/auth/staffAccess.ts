@@ -9,6 +9,7 @@ type StaffSession = Extract<SessionPayload, { realm: "staff" }>;
 type StaffMemberRecord = Document & {
   tenantId: string;
   email: string;
+  role?: unknown;
   permissions?: unknown;
   active?: boolean;
 };
@@ -18,6 +19,7 @@ export type StaffAccessResult =
       authorized: true;
       session: StaffSession;
       tenant: TenantRecord;
+      role: string;
     }
   | {
       authorized: false;
@@ -44,6 +46,13 @@ export function buildStaffActor(
         (permission): permission is string => typeof permission === "string",
       )
     : [];
+  if (
+    member.role === "owner" &&
+    permissions.includes("settings:write") &&
+    !permissions.includes("settings:read")
+  ) {
+    permissions.push("settings:read");
+  }
   return {
     id: String(member._id),
     realm: "staff",
@@ -84,5 +93,10 @@ export async function resolveStaffAccess(
   }
 
   await authorize(actor, permission, { tenantId: tenant._id });
-  return { authorized: true, session, tenant };
+  return {
+    authorized: true,
+    session,
+    tenant,
+    role: typeof member.role === "string" ? member.role : "staff",
+  };
 }

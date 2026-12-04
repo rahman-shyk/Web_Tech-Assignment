@@ -45,6 +45,7 @@ export async function POST(request: Request) {
   });
   if (
     !member ||
+    member.active === false ||
     typeof member.passwordHash !== "string" ||
     typeof member.email !== "string" ||
     !(await bcrypt.compare(parsed.data.password, member.passwordHash))

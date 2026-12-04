@@ -42,7 +42,15 @@ export async function POST(request: Request) {
       email: parsed.data.email.toLowerCase(),
       passwordHash: await bcrypt.hash(parsed.data.password, 12),
       role: "owner",
-      permissions: ["catalog:read", "catalog:write", "orders:read", "orders:write", "settings:write", "staff:write"],
+      permissions: [
+        "catalog:read",
+        "catalog:write",
+        "orders:read",
+        "orders:write",
+        "settings:read",
+        "settings:write",
+        "staff:write",
+      ],
       createdAt: new Date(),
     });
     await createSession({

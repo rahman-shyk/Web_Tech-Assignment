@@ -7,7 +7,16 @@ declare global {
 
 export function getMongoClient(): Promise<MongoClient> {
   if (!global.mongoClientPromise) {
-    global.mongoClientPromise = new MongoClient(getEnv().MONGODB_URI).connect();
+    const client = new MongoClient(getEnv().MONGODB_URI);
+    const connection = client.connect();
+    const cachedConnection = connection.catch(async (error: unknown) => {
+      await client.close().catch(() => undefined);
+      if (global.mongoClientPromise === cachedConnection) {
+        global.mongoClientPromise = undefined;
+      }
+      throw error;
+    });
+    global.mongoClientPromise = cachedConnection;
   }
   return global.mongoClientPromise;
 }

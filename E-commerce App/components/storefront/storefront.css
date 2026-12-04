@@ -466,6 +466,26 @@
   gap: 28px;
 }
 
+.tenant-cart-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: 24px;
+}
+
+.tenant-cart-lines {
+  display: grid;
+  gap: 12px;
+}
+
+.tenant-cart-summary {
+  align-self: start;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+  background: white;
+}
+
 .checkout-card {
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -796,6 +816,10 @@
   }
 
   .checkout-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .tenant-cart-layout {
     grid-template-columns: 1fr;
   }
 
