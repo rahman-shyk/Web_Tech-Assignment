@@ -1,0 +1,3 @@
+[build]
+base = "E-commerce App"
+command = "npm run build -- --webpack"
